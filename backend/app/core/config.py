@@ -18,6 +18,10 @@ class Settings(BaseSettings):
     invitation_hours: int = 72
     password_reset_minutes: int = 60
 
+    # detection defaults, used until the office changes them
+    time_window_minutes: int = 15
+    block_threshold: int = 3
+
     # links in emails open these pages; the token is added as ?token=...
     invitation_link: str = "http://localhost:3000/invite"
     password_reset_link: str = "http://localhost:3000/reset-password"

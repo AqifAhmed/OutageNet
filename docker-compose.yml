@@ -35,6 +35,10 @@ services:
     <<: *backend
     command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=2
 
+  beat: # starts the scheduled jobs; run only one
+    <<: *backend
+    command: celery -A app.workers.celery_app beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+
   test: # docker compose run --rm test
     build: { context: backend, target: dev }
     profiles: [test]

@@ -2,7 +2,13 @@ import logging
 import smtplib
 
 from kombu.exceptions import OperationalError
+from sqlalchemy.exc import OperationalError as DatabaseError
+from sqlalchemy.orm import Session
 
+from app.core.redis import get_redis
+from app.db.session import get_engine
+from app.services.detection import engine
+from app.services.detection.config import load_config
 from app.workers import email
 from app.workers.celery_app import celery
 
@@ -20,10 +26,15 @@ def send_account_email(kind: str, to: str, name: str, token: str) -> None:
     email.send_email(email.build_account_email(kind, to, name, token))
 
 
-@celery.task(name="runDetection")
-def run_detection(block_id: int) -> None:
-    """Runs the detection engine for a block. The engine is added in US-04; until then reports stay pending."""
-    log.info("detection requested for block %s", block_id)
+@celery.task(name="runDetection", autoretry_for=(DatabaseError,), retry_backoff=2, max_retries=3)
+def run_detection(block_id: int | None = None) -> None:
+    """Runs the detection engine for one block or, when Celery Beat starts it, for every block with pending reports."""
+    config = load_config(get_redis())
+    with Session(get_engine()) as db:
+        blocks = [block_id] if block_id is not None else engine.blocks_with_pending_reports(db)
+        for block in blocks:
+            engine.run_detection(db, block, config)
+            db.commit()
 
 
 def queue_detection(block_id: int) -> None:
