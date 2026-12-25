@@ -8,4 +8,8 @@ celery.conf.update(
     task_acks_late=True,
     timezone="Asia/Karachi",
     broker_connection_retry_on_startup=True,
+    beat_schedule={
+        # picks up the reports of any job that was lost; dropped if the workers are a minute behind
+        "detection": {"task": "runDetection", "schedule": 60, "options": {"expires": 55}},
+    },
 )
