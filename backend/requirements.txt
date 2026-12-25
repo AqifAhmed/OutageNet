@@ -1,0 +1,13 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1
+sqlalchemy>=2.0.36,<2.1
+psycopg[binary]>=3.2,<4
+alembic>=1.14,<2
+pydantic[email]>=2.10,<3
+pydantic-settings>=2.6,<3
+bcrypt>=4.2,<6
+PyJWT>=2.10,<3
+redis>=5.2,<8
+celery>=5.4,<6
+packaging>=24  # needed by the Redis transport of Celery, which does not install it
+python-multipart>=0.0.18,<1
