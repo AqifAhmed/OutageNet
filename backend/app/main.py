@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.errors import add_error_handlers
-from app.api.routes import auth, register, system
+from app.api.routes import auth, register, reports, system
 from app.core.config import get_settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -43,5 +43,5 @@ app.add_middleware(
     allow_credentials=True,
 )
 
-for module in (auth, register, system):
+for module in (auth, register, reports, system):
     app.include_router(module.router, prefix="/api/v1")
