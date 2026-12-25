@@ -4,13 +4,12 @@ import random
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.db.session import get_engine
-from app.models import Block, Event, EventBlock, Household, Report, User
+from app.models import Event, EventBlock, Report
 from app.services.detection import engine
 from app.services.detection.clusterer import group_by_time
 from app.services.detection.config import KEY, DetectionConfig, load_config
@@ -18,33 +17,7 @@ from app.workers.tasks import run_detection
 from tests.conftest import bearer
 
 START = datetime(2027, 1, 20, 18, 0, tzinfo=UTC)
-CONFIG = DetectionConfig(time_window_minutes=15, block_threshold=3)
-
-
-@pytest.fixture
-def colony(db, household):
-    """Six houses with one resident each in Block C, and six in Block D."""
-    other = Block(name="Block D", fcm_topic="block-d")
-    db.add(other)
-    db.flush()
-    residents = {}
-    for name, block_id in (("C", household.block_id), ("D", other.id)):
-        for n in range(6):
-            email = f"{name}{n}@example.com".lower()
-            house = Household(
-                house_number=f"{name}{n}",
-                block_id=block_id,
-                category_id=household.category_id,
-                owner_name=f"Owner {name}{n}",
-                owner_email=email,
-            )
-            db.add(house)
-            db.flush()
-            user = User(household_id=house.id, full_name=house.owner_name, email=email, password_hash="x", role="owner")
-            db.add(user)
-            residents[f"{name}{n}"] = user
-    db.commit()
-    return residents
+CONFIG = DetectionConfig(time_window_minutes=15, block_threshold=3, colony_block_ratio=0.5, duplicate_window_minutes=30)
 
 
 def stream(db, colony, *reports, utility="electricity"):
@@ -231,14 +204,15 @@ def test_grouping_gives_the_same_result_as_dbscan():
 def test_the_configuration_in_redis_replaces_the_defaults(db, colony, redis):
     assert load_config(redis) == CONFIG
     redis.hset(KEY, mapping={"block_threshold": 2})
-    assert load_config(redis) == DetectionConfig(time_window_minutes=15, block_threshold=2)
+    assert load_config(redis) == CONFIG.model_copy(update={"block_threshold": 2})
     stream(db, colony, ("C0", 0), ("C1", 1))
     run_detection()
     assert len(events(db)) == 1
 
 
 def test_the_scheduled_run_covers_every_block(db, colony):
-    stream(db, colony, *[(f"{block}{n}", n) for block in "CD" for n in range(3)])
+    stream(db, colony, *[(f"C{n}", n) for n in range(3)])
+    stream(db, colony, *[(f"D{n}", n) for n in range(3)], utility="water")
     run_detection()
     assert len(events(db)) == 2
 

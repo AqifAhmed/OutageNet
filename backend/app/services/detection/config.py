@@ -11,6 +11,8 @@ KEY = "detection:config"
 class DetectionConfig(BaseModel):
     time_window_minutes: int = Field(ge=1, le=1440)
     block_threshold: int = Field(ge=2)  # different households; one alone never confirms an outage
+    colony_block_ratio: float = Field(gt=0, le=1)
+    duplicate_window_minutes: int = Field(ge=1, le=1440)
 
 
 def load_config(redis: Redis) -> DetectionConfig:
