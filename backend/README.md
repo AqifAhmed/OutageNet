@@ -42,3 +42,10 @@ The tests need their own database, created once:
 | `app/workers` | Celery tasks and the email gateway |
 | `app/models`, `app/db` | ORM models, the database session and the migrations |
 | `app/core` | Settings, security helpers and errors |
+
+## Response time of the report endpoint
+
+The target is under 200 ms at the 95th percentile. The script files 500 real reports as the given resident, so use
+it on a development stack only:
+
+    docker compose run --rm -e REPORT_EMAIL=... -e REPORT_PASSWORD=... test python scripts/measure_reports.py
