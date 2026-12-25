@@ -35,6 +35,8 @@ def run_detection(block_id: int | None = None) -> None:
         for block in blocks:
             engine.run_detection(db, block, config)
             db.commit()
+        engine.merge_colony_outages(db, config)
+        db.commit()
 
 
 def queue_detection(block_id: int) -> None:

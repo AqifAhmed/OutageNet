@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     # detection defaults, used until the office changes them
     time_window_minutes: int = 15
     block_threshold: int = 3
+    colony_block_ratio: float = 0.5
+    duplicate_window_minutes: int = 30
 
     # links in emails open these pages; the token is added as ?token=...
     invitation_link: str = "http://localhost:3000/invite"

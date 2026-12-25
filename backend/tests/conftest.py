@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.core.redis import get_redis
 from app.db.session import get_engine
 from app.main import app
-from app.models import Base, Block, HouseCategory, Household
+from app.models import Base, Block, HouseCategory, Household, User
 from app.workers import email
 from app.workers.celery_app import celery
 
@@ -87,6 +87,32 @@ def household(db):
     db.add(house)
     db.commit()
     return house
+
+
+@pytest.fixture
+def colony(db, household):
+    """Six houses with one resident each in Block C, and six in Block D."""
+    other = Block(name="Block D", fcm_topic="block-d")
+    db.add(other)
+    db.flush()
+    residents = {}
+    for name, block_id in (("C", household.block_id), ("D", other.id)):
+        for n in range(6):
+            email = f"{name}{n}@example.com".lower()
+            house = Household(
+                house_number=f"{name}{n}",
+                block_id=block_id,
+                category_id=household.category_id,
+                owner_name=f"Owner {name}{n}",
+                owner_email=email,
+            )
+            db.add(house)
+            db.flush()
+            user = User(household_id=house.id, full_name=house.owner_name, email=email, password_hash="x", role="owner")
+            db.add(user)
+            residents[f"{name}{n}"] = user
+    db.commit()
+    return residents
 
 
 def log_in(client, address, password=PASSWORD):
